@@ -255,12 +255,17 @@ def GHA(dataset,
         var_name = 'zg',
         ref_std = 0
         ):
+  """
+  ref_std = 0  -> threshold recomputed at every time step from the
+                  anomaly distribution of the 90-day window centred on t
+  ref_std > 0  -> fixed threshold multiplicative_threshold*ref_std (in m)
+  """
   print("__Starting a GHA process__")
   print("input: zg500 , multiplicative threshold = " + str(multiplicative_threshold))
   bound_up=80
   bound_down=30
   #checking if dataset is right
-  
+
   try:
     zg = dataset[var_name]
     string = "data successfully received"
@@ -285,23 +290,27 @@ def GHA(dataset,
   #define the domain of the reference distribution.
   zg_ref=zg.loc[:,bound_down:bound_up,:].values
   zg = zg.values
-  
+
   for t in tqdm(range(45,len(times)-45)):
     #compute the anomalies with respect to a three months period for the index domain
     anomalies = zg_reduced[t,:,:] - np.mean(zg_reduced[t-45:t+45,:,:],axis=0)
-    #compute the reference anomaly distribution for the three months period
-    anomalies_ref = zg_ref[t-45:t+45,:,:] - np.repeat(np.expand_dims(np.mean(zg_ref[t-45:t+45,:,:],axis=0),axis=0),90,axis=0)
     if ref_std == 0:
-      ref_std = np.std(anomalies_ref,axis=(0,1,2))
+      #compute the reference anomaly distribution for the three months period
+      #centred on t, and its standard deviation (recomputed at every t)
+      anomalies_ref = zg_ref[t-45:t+45,:,:] - np.mean(zg_ref[t-45:t+45,:,:],axis=0)
+      std_t = np.std(anomalies_ref,axis=(0,1,2))
+    else:
+      #fixed, user-supplied reference standard deviation
+      std_t = ref_std
     #compare the anomalies at time t with the reference distribution.
-    gha_reduced[t,:,:] = np.where(anomalies>multiplicative_threshold*ref_std,1,0)
-    
-  gha = xr.DataArray(data=np.zeros(zg.shape), 
+    gha_reduced[t,:,:] = np.where(anomalies>multiplicative_threshold*std_t,1,0)
+
+  gha = xr.DataArray(data=np.zeros(zg.shape),
                      dims=["time","lat","lon"],
                      coords = dict(time=dataset["time"],lat=dataset["lat"],lon=dataset["lon"]))
   gha.loc[:,bound_down:bound_up,:] = gha_reduced
   dataset = dataset.assign(GHA=gha)
-  
+
   gha_freq = sum(gha)*100/gha.values.shape[0]
   dataset = dataset.assign(GHA_freq = gha_freq)
   return dataset
