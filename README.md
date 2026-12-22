@@ -1,7 +1,7 @@
 # blocktrack
 A set of functions for the detection of atmospheric blocking events in a gridded dataset and the Lagrangian tracking of atmospheric blocking trajectories.
 
-If you intend to use this set of functions for your analysis do not hesitate and email me at: michele.filippucci@unitn.it
+If you intend to use this set of functions for your analysis do not hesitate and email me at: michele.filippucci@unpd.it
 The documentation for the algorithm may not be updated or exaustive and you may need guidance.
 
 You do not need to install anything to use the library. You just have to include the directory of the cloned github repository in your code as done in the example provided.
